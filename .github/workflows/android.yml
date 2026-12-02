@@ -9,7 +9,7 @@ jobs:
           repository: MoeMod/CSMoE
           ref: master
           submodules: recursive
-      - name: Fetch SDL2 and Boost
+      - name: Fetch SDL2, Boost and LuaJIT
         run: |
           cd 3rdparty
           curl -L -o sdl2.tar.gz https://github.com/libsdl-org/SDL/archive/refs/tags/release-2.0.10.tar.gz
@@ -18,12 +18,9 @@ jobs:
           sed -i '/target_link_libraries *( *hidapi/d' sdl2/CMakeLists.txt
           curl -L -o boost.tar.gz https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.gz
           tar -xzf boost.tar.gz
-      - name: Check missing files
-        run: |
-          cp cl_dll/hud/hud_HeadIcon.cpp cl_dll/hud/hud_headicon.cpp || true
-          echo "--- wpn_ak47 search ---"
-          find . -iname 'wpn_ak47*' -not -path './3rdparty/*' | head
-          echo "--- done ---"
+          rm -rf LuaJIT
+          git clone --depth 1 --branch v2.1.0-beta3 https://github.com/LuaJIT/LuaJIT.git LuaJIT
+          ls LuaJIT/src/jit
       - name: Install SDK and NDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
