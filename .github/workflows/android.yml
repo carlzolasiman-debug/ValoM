@@ -9,7 +9,7 @@ jobs:
           repository: MoeMod/CSMoE
           ref: master
           submodules: recursive
-      - name: Fetch SDL2, Boost and LuaJIT
+      - name: Fetch SDL2, Boost, LuaJIT and nameof
         run: |
           cd 3rdparty
           curl -L -o sdl2.tar.gz https://github.com/libsdl-org/SDL/archive/refs/tags/release-2.0.10.tar.gz
@@ -20,6 +20,13 @@ jobs:
           tar -xzf boost.tar.gz
           rm -rf LuaJIT
           git clone --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git LuaJIT
+          rm -rf nameof
+          git clone --depth 1 https://github.com/Neargye/nameof.git nameof
+      - name: List other missing folders
+        run: |
+          cd 3rdparty
+          grep -o 'add_subdirectory *( *[^ )]*' CMakeLists.txt | sed 's/add_subdirectory *( *//' | while read d; do [ -d "$d" ] || echo "MISSING DIR: $d"; done
+          echo "check done"
       - name: Install SDK and NDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
