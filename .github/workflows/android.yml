@@ -6,6 +6,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: MoeMod/CSMoE
+          ref: master
           submodules: recursive
       - name: Fetch SDL2 and Boost
         run: |
@@ -18,64 +20,10 @@ jobs:
           tar -xzf boost.tar.gz
       - name: Check missing files
         run: |
-          echo "--- hud_headicon search ---"
-          find . -iname 'hud_headicon*' -not -path './3rdparty/*' | head
+          cp cl_dll/hud/hud_HeadIcon.cpp cl_dll/hud/hud_headicon.cpp || true
           echo "--- wpn_ak47 search ---"
           find . -iname 'wpn_ak47*' -not -path './3rdparty/*' | head
-          echo "--- cl_dll/hud files ---"
-          ls cl_dll/hud 2>&1 | head -20
-          echo "--- dlls/wpn_shared files ---"
-          ls dlls/wpn_shared 2>&1 | head -20
-      - name: Fix file name capitalization
-        run: |
-          python3 - <<'EOF'
-          import os, re, shutil
-          repo = os.path.realpath('.')
-
-          def inside(p):
-              return os.path.realpath(p).startswith(repo + os.sep)
-
-          def resolve(base, rel):
-              cur = base
-              for part in os.path.normpath(rel).split(os.sep):
-                  if part in ('.', '..'):
-                      cur = os.path.normpath(os.path.join(cur, part))
-                      continue
-                  nxt = os.path.join(cur, part)
-                  if os.path.exists(nxt):
-                      cur = nxt
-                      continue
-                  if not os.path.isdir(cur):
-                      return None
-                  match = [f for f in os.listdir(cur) if f.lower() == part.lower()]
-                  if not match:
-                      return None
-                  cur = os.path.join(cur, match[0])
-              return cur
-
-          for root, dirs, files in os.walk('.'):
-              if root.startswith('./3rdparty') or '/.git' in root:
-                  continue
-              if 'CMakeLists.txt' not in files:
-                  continue
-              txt = open(os.path.join(root, 'CMakeLists.txt'), errors='ignore').read()
-              for m in sorted(set(re.findall(r'[\w./+\-]+\.(?:cpp|cc|cxx|c)\b', txt))):
-                  try:
-                      if m.startswith('/'):
-                          continue
-                      expected = os.path.normpath(os.path.join(root, m))
-                      if not inside(expected) or os.path.exists(expected):
-                          continue
-                      real = resolve(root, m)
-                      if real and os.path.isfile(real) and inside(real):
-                          os.makedirs(os.path.dirname(expected), exist_ok=True)
-                          shutil.copy(real, expected)
-                          print('CASE FIX:', expected, '<-', real)
-                      else:
-                          print('MISSING:', expected)
-                  except Exception as e:
-                      print('SKIP', m, e)
-          EOF
+          echo "--- done ---"
       - name: Install SDK and NDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
