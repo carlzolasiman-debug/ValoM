@@ -22,6 +22,8 @@ jobs:
           git clone --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git LuaJIT
           rm -rf nameof
           git clone --depth 1 https://github.com/Neargye/nameof.git nameof
+          sed -i 's/cmake_minimum_required *(.*)/cmake_minimum_required(VERSION 3.10)/I' nameof/CMakeLists.txt
+          head -5 nameof/CMakeLists.txt
       - name: List other missing folders
         run: |
           cd 3rdparty
