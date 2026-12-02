@@ -16,10 +16,24 @@ jobs:
           sed -i '/target_link_libraries *( *hidapi/d' sdl2/CMakeLists.txt
           curl -L -o boost.tar.gz https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.gz
           tar -xzf boost.tar.gz
+      - name: Check missing files
+        run: |
+          echo "--- hud_headicon search ---"
+          find . -iname 'hud_headicon*' -not -path './3rdparty/*' | head
+          echo "--- wpn_ak47 search ---"
+          find . -iname 'wpn_ak47*' -not -path './3rdparty/*' | head
+          echo "--- cl_dll/hud files ---"
+          ls cl_dll/hud 2>&1 | head -20
+          echo "--- dlls/wpn_shared files ---"
+          ls dlls/wpn_shared 2>&1 | head -20
       - name: Fix file name capitalization
         run: |
           python3 - <<'EOF'
           import os, re, shutil
+          repo = os.path.realpath('.')
+
+          def inside(p):
+              return os.path.realpath(p).startswith(repo + os.sep)
 
           def resolve(base, rel):
               cur = base
@@ -45,17 +59,22 @@ jobs:
               if 'CMakeLists.txt' not in files:
                   continue
               txt = open(os.path.join(root, 'CMakeLists.txt'), errors='ignore').read()
-              for m in sorted(set(re.findall(r'[\w./+\-]+\.(?:cpp|cc|cxx|c|h|hpp)\b', txt))):
-                  expected = os.path.normpath(os.path.join(root, m))
-                  if os.path.exists(expected):
-                      continue
-                  real = resolve(root, m)
-                  if real and os.path.isfile(real):
-                      os.makedirs(os.path.dirname(expected), exist_ok=True)
-                      shutil.copy(real, expected)
-                      print('CASE FIX:', expected, '<-', real)
-                  else:
-                      print('MISSING:', expected)
+              for m in sorted(set(re.findall(r'[\w./+\-]+\.(?:cpp|cc|cxx|c)\b', txt))):
+                  try:
+                      if m.startswith('/'):
+                          continue
+                      expected = os.path.normpath(os.path.join(root, m))
+                      if not inside(expected) or os.path.exists(expected):
+                          continue
+                      real = resolve(root, m)
+                      if real and os.path.isfile(real) and inside(real):
+                          os.makedirs(os.path.dirname(expected), exist_ok=True)
+                          shutil.copy(real, expected)
+                          print('CASE FIX:', expected, '<-', real)
+                      else:
+                          print('MISSING:', expected)
+                  except Exception as e:
+                      print('SKIP', m, e)
           EOF
       - name: Install SDK and NDK
         run: |
