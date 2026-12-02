@@ -19,16 +19,15 @@ jobs:
           curl -L -o boost.tar.gz https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.gz
           tar -xzf boost.tar.gz
           rm -rf LuaJIT
-          git clone --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git LuaJIT
+          git clone https://github.com/LuaJIT/LuaJIT.git LuaJIT
+          cd LuaJIT
+          git checkout $(git rev-list -1 --before="2019-06-01" HEAD)
+          git log -1 --format=%cd
+          ls src | head -60
+          cd ..
           rm -rf nameof
           git clone --depth 1 https://github.com/Neargye/nameof.git nameof
           sed -i 's/cmake_minimum_required *(.*)/cmake_minimum_required(VERSION 3.10)/I' nameof/CMakeLists.txt
-          head -5 nameof/CMakeLists.txt
-      - name: List other missing folders
-        run: |
-          cd 3rdparty
-          grep -o 'add_subdirectory *( *[^ )]*' CMakeLists.txt | sed 's/add_subdirectory *( *//' | while read d; do [ -d "$d" ] || echo "MISSING DIR: $d"; done
-          echo "check done"
       - name: Install SDK and NDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
