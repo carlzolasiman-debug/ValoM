@@ -16,7 +16,47 @@ jobs:
           sed -i '/target_link_libraries *( *hidapi/d' sdl2/CMakeLists.txt
           curl -L -o boost.tar.gz https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.gz
           tar -xzf boost.tar.gz
-          ls
+      - name: Fix file name capitalization
+        run: |
+          python3 - <<'EOF'
+          import os, re, shutil
+
+          def resolve(base, rel):
+              cur = base
+              for part in os.path.normpath(rel).split(os.sep):
+                  if part in ('.', '..'):
+                      cur = os.path.normpath(os.path.join(cur, part))
+                      continue
+                  nxt = os.path.join(cur, part)
+                  if os.path.exists(nxt):
+                      cur = nxt
+                      continue
+                  if not os.path.isdir(cur):
+                      return None
+                  match = [f for f in os.listdir(cur) if f.lower() == part.lower()]
+                  if not match:
+                      return None
+                  cur = os.path.join(cur, match[0])
+              return cur
+
+          for root, dirs, files in os.walk('.'):
+              if root.startswith('./3rdparty') or '/.git' in root:
+                  continue
+              if 'CMakeLists.txt' not in files:
+                  continue
+              txt = open(os.path.join(root, 'CMakeLists.txt'), errors='ignore').read()
+              for m in sorted(set(re.findall(r'[\w./+\-]+\.(?:cpp|cc|cxx|c|h|hpp)\b', txt))):
+                  expected = os.path.normpath(os.path.join(root, m))
+                  if os.path.exists(expected):
+                      continue
+                  real = resolve(root, m)
+                  if real and os.path.isfile(real):
+                      os.makedirs(os.path.dirname(expected), exist_ok=True)
+                      shutil.copy(real, expected)
+                      print('CASE FIX:', expected, '<-', real)
+                  else:
+                      print('MISSING:', expected)
+          EOF
       - name: Install SDK and NDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
