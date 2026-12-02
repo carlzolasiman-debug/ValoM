@@ -13,6 +13,7 @@ jobs:
           curl -L -o sdl2.tar.gz https://github.com/libsdl-org/SDL/archive/refs/tags/release-2.0.10.tar.gz
           mkdir -p sdl2
           tar -xzf sdl2.tar.gz -C sdl2 --strip-components=1
+          sed -i '/target_link_libraries *( *hidapi/d' sdl2/CMakeLists.txt
           curl -L -o boost.tar.gz https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.gz
           tar -xzf boost.tar.gz
           ls
