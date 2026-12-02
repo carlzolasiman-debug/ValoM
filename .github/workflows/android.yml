@@ -20,7 +20,6 @@ jobs:
           tar -xzf boost.tar.gz
           rm -rf LuaJIT
           git clone --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git LuaJIT
-          ls LuaJIT/src/jit
       - name: Install SDK and NDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
@@ -30,7 +29,16 @@ jobs:
         run: |
           export JAVA_HOME=$JAVA_HOME_8_X64
           chmod +x gradlew
-          ./gradlew assembleDebug
+          set +e
+          ./gradlew assembleDebug > build.log 2>&1
+          code=$?
+          echo "===== ERROR SUMMARY ====="
+          grep -n -A15 "What went wrong" build.log | head -60
+          echo "===== COMPILER ERRORS ====="
+          grep -n "error:" build.log | head -20
+          echo "===== LAST 40 LINES ====="
+          tail -40 build.log
+          exit $code
       - uses: actions/upload-artifact@v4
         with:
           name: apk
