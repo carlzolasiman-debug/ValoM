@@ -22,9 +22,9 @@ jobs:
           git clone https://github.com/LuaJIT/LuaJIT.git LuaJIT
           cd LuaJIT
           git checkout $(git rev-list -1 --before="2019-06-01" HEAD)
-          git log -1 --format=%cd
-          ls src | head -60
           cd ..
+          sed -i 's#[^ ()"]*lib_buffer\.c##g' luajit-cmake/LuaJIT.cmake
+          grep -rn "lib_buffer" luajit-cmake || echo "lib_buffer removed"
           rm -rf nameof
           git clone --depth 1 https://github.com/Neargye/nameof.git nameof
           sed -i 's/cmake_minimum_required *(.*)/cmake_minimum_required(VERSION 3.10)/I' nameof/CMakeLists.txt
